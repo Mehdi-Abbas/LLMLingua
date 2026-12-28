@@ -73,7 +73,14 @@ def main() -> None:
     ap.add_argument("--max-len", type=int, default=512)
     ap.add_argument("--max-examples", type=int, default=None)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--force", action="store_true", help="retrain even if --out already holds a model")
     args = ap.parse_args()
+
+    # Like compress.py and infer.py, rerunning the notebook after a disconnect
+    # should not redo finished work (training takes ~45 min on a T4).
+    if (Path(args.out) / "config.json").exists() and not args.force:
+        print(f"{args.out} already holds a trained model, skipping (use --force to retrain)")
+        return
 
     from transformers import AutoModelForCausalLM, AutoTokenizer, get_cosine_schedule_with_warmup
 
