@@ -1,0 +1,14 @@
+# core (compression)
+torch>=2.1
+transformers>=4.45
+datasets>=2.18
+accelerate>=0.30
+tiktoken>=0.6        # GPT-3.5 token counting, as in the paper
+numpy
+matplotlib           # figures
+
+# optional
+spacy>=3.7           # phrase-level Selective-Context (python -m spacy download en_core_web_sm)
+bitsandbytes         # 8-bit small LM / 4-bit HF target on GPU
+vllm                 # fast target-LLM inference on GPU (Colab)
+pytest               # tests
