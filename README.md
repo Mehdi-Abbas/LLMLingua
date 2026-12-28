@@ -75,10 +75,13 @@ res = comp.compress(INSTRUCTION, load_demonstrations(),
 print(res.compressed_prompt, res.ratio)
 ```
 
-### Full reproduction on free Colab
+### Full reproduction on a free GPU (Colab or Kaggle)
 
-Open `notebooks/LLMLingua_Colab.ipynb` in Colab, select a **T4 GPU** and run the cells top to bottom.
-Results are written to Google Drive and every stage resumes after a disconnect.
+Open `notebooks/LLMLingua_Colab.ipynb` in **Google Colab** (T4 GPU) or **Kaggle** (GPU T4 x2, Internet on;
+30 free GPU hours/week) and run the cells top to bottom.  The notebook detects the platform.  On Colab,
+results go to Google Drive; on Kaggle they go to `/kaggle/working/results`, and the last cell zips them for
+download.  Every stage resumes after a disconnect.  If Colab connects with a CPU runtime but stays at
+"Allocating runtime" with a T4, no free GPU is available for the account at that moment: use Kaggle.
 
 The same thing from the command line:
 
