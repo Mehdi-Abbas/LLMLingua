@@ -185,29 +185,68 @@ setting `llmlingua_keep_question_{5,20}x` (`tau_que = 1`) to measure what this c
   `Sam bought dozen boxes, 30 highl pens inside box rearr five packages six high sold per high separately ...`.
 * End-to-end smoke test with a 0.5B target on CPU (2 questions): pipeline, extraction and scoring work.
 
-## 6. Results  **[fill after run]**
+## 6. Results
 
-Copy the tables from `results/tables.md` here.  The paper's numbers (GPT-3.5-Turbo target) appear
-next to ours in every table.
+The tables come from `scripts/analyze.py` (`results/tables.md`).  The paper's numbers (GPT-3.5-Turbo
+target) appear next to ours.  All rows use the full GSM8K test set (n = 1,319) unless marked otherwise.
+Target: Qwen2.5-7B-Instruct (AWQ, greedy).  Small LM: Llama-2-7B-chat.
 
 ### 6.1 Main results (Table 2)
 
+"Tokens" is the compressed instruction + demonstrations in GPT-3.5 tokens, without the question (the
+paper's convention).  Δ and McNemar p are against our full-shot run on the same questions.
+
 | setting | paper EM | paper tokens | our EM [95 % CI] | our tokens | ratio | Δ vs full | McNemar p |
 |---|---|---|---|---|---|---|---|
-| Full-shot | 78.85 | 2,366 | | | 1x | – | – |
-| 1-shot | 77.10 | 422 | | | | | |
-| Zero-shot | 48.75 | 11 | | | | | |
-| LLMLingua 5x | 79.08 | 446 | | | | | |
-| LLMLingua 14x | 77.41 | 171 | | | | | |
-| LLMLingua 20x | 77.33 | 117 | | | | | |
-| Selective-Context 5x / 14x / 20x | 53.98 / 52.99 / 44.20 | | | | | | |
-| Sentence Selection 14x / 20x | 72.33 / 66.67 | | | | | | |
-| LLM generation 5x / 20x | 71.87 / 56.33 (GPT-4) | | | | | | |
+| Full-shot | 78.85 | 2,366 | 82.26 [80.2, 84.3] | 2,374 | 1x | – | – |
+| 1-shot | 77.10 | 422 | 79.38 [77.2, 81.5] | 431 | 5.5x | −2.88 | 0.004 |
+| Zero-shot | 48.75 | 11 | 77.03 [74.7, 79.2] | 9 | 264x | −5.23 | <0.001 |
+| LLMLingua 5x | 79.08 | 446 | 77.48 [75.3, 79.7] | 480 | 4.9x | −4.78 | <0.001 |
+| LLMLingua 14x | 77.41 | 171 | 78.70 [76.5, 80.8] | 166 | 14.3x | −3.56 | <0.001 |
+| LLMLingua 20x | 77.33 | 117 | 68.54 [66.2, 71.0] | 121 | 19.6x | −13.72 | <0.001 |
+| LLMLingua 20x, question kept (official-code behaviour) | – | – | 78.85 [76.7, 80.9] | 118 | 20.1x | −3.41 | <0.001 |
+| Selective-Context 5x | 53.98 (452 tok) | | 78.47 [76.4, 80.7] | 463 | 5.1x | −3.79 | <0.001 |
+| Selective-Context 14x | 52.99 (218 tok, 11x) | | 78.01 [75.8, 80.1] | 167 | 14.2x | −4.25 | <0.001 |
+| Selective-Context 20x | 44.20 (157 tok, 15x) | | 76.12 [73.9, 78.5] | 120 | 19.8x | −6.14 | <0.001 |
+| Sentence Selection 5x | – | | 83.09 [81.2, 85.1] | 480 | 4.9x | +0.83 | 0.42 |
+| Sentence Selection 14x | 72.33 (230 tok, 10x) | | 83.40 [81.4, 85.3] | 167 | 14.2x | +1.14 | 0.26 |
+| Sentence Selection 20x | 66.67 (195 tok, 12x) | | 84.15 [82.1, 86.0] | 121 | 19.6x | +1.90 | 0.054 |
+| LLM generation 5x / 20x | 71.87 / 56.33 (GPT-4) | | not run yet | | | | |
+
+Our baselines run at exactly the same ratios as LLMLingua (5 / 14 / 20x).  The paper ran its baselines
+at lower ratios (e.g. Selective-Context at 5 / 11 / 15x), which favoured them.
+
+**What the rows say.**
+
+* **Absolute scores are higher than the paper's.**  Qwen2.5-7B-Instruct beats GPT-3.5-Turbo-0301 on
+  GSM8K, so full-shot is 82.3 against 78.9.  The comparison that matters is each row against our own
+  full-shot.
+* **Zero-shot is the big difference.**  The paper's GPT-3.5 drops to 48.8 without demonstrations.  Our
+  target still scores 77.0.  So the eight demonstrations are worth only about 5 points to this model,
+  and every compression method lands between 77 and 84.
+* **LLMLingua at 5x and 14x does not reach full-shot.**  It loses 3.6–4.8 points (p < 0.001).  The
+  paper's "no loss" result at these ratios does not carry over.  At 5x and 14x LLMLingua is no better
+  than dropping the demonstrations altogether (zero-shot 77.0).
+* **LLMLingua at 20x collapses to 68.5**, below zero-shot.  The main new thing at 20x is that the question
+  also gets compressed (Section 7, point 7).  With the question kept and the same demonstration size,
+  20x scores 78.9.  The paper's 77.3 lies within that row's confidence interval.
+* **Sentence Selection is the best method in our setup.**  It keeps whole sentences of the selected
+  demonstrations and is statistically indistinguishable from full-shot at all three ratios (p ≥ 0.05).
+  This reverses the paper's ranking.
+* **Selective-Context does far better than the paper reports** (76–78 against 44–54).  Like Sentence
+  Selection, it leaves the question alone, and our target barely needs the demonstrations it damages.
 
 ### 6.2 Ablations at 5x (Table 3)
 
 Paper: Ours 79.08; w/o ITPC 72.93; w/o budget controller 73.62; w/o dynamic ratio 77.26;
 random selection 72.78; w/o alignment 78.62; remove stop words 76.27 (1.3x).
+
+| setting | paper EM | our EM [95 % CI] | n | ratio |
+|---|---|---|---|---|
+| LLMLingua 5x | 79.08 | 77.48 [75.3, 79.7] | 1,319 | 4.9x |
+| LLMLingua 5x, question kept | – | 77.79 [75.5, 80.0] | 1,319 | 4.9x |
+| w/o distribution alignment (Llama-2-7B base) | 78.62 | 79.49 [76.0, 83.0] (partial) | 512 | 5.0x |
+| w/o ITPC, w/o budget controller, w/o dynamic ratio, random selection, remove stop words | see above | **[fill after run]** (GPU quota ran out) | | |
 
 ### 6.3 Small LMs (Table 5), latency (Table 6), cost (Table 7), Figures 2 and 3
 
@@ -220,16 +259,36 @@ Each point below is a question we test with the data, not a conclusion decided i
 
 1. **Is "compressed beats full-shot" real?**  The paper's 5x result (79.08 vs 78.85) is a gap of 0.23
    points, about 3 of 1,319 questions.  We report McNemar p-values; a gap of this size is expected to be
-   within noise.  The fair claim is "no measurable loss", which is still impressive.  **[fill after run]**
+   within noise.  The fair claim is "no measurable loss", which is still impressive.
+   *Measured:* we do not see "no loss" either.  LLMLingua 5x is 4.8 points below full-shot (77.5 vs
+   82.3, McNemar p < 0.001), and 14x is 3.6 points below.  Sentence Selection does show no measurable
+   loss (+0.8 to +1.9, p = 0.42 / 0.26 / 0.054).  Its slight gains over full-shot are not significant
+   either, so they should not be read as "compression helps".
 2. **Do demonstrations still matter for a 2026 model?**  Modern instruction-tuned models have seen
    GSM8K-style data in training.  If zero-shot is close to full-shot, then *any* compression looks
    lossless and GSM8K stops being a good test of whether reasoning information is preserved.  The
    zero-shot / 1-shot / random-selection rows tell us how much headroom compression actually has.
-   **[fill after run]**
+   *Measured:* zero-shot scores 77.0, against 48.8 in the paper.  The demonstrations are worth about
+   5 points to our target, against 30 for GPT-3.5-Turbo-0301.  So on GSM8K with a modern model, a
+   compression method can lose most of the demonstrations' content and still score in the high 70s.  The
+   benchmark can tell 77 from 82, but it can no longer show the paper's large gaps between methods.
+   This is the main limitation of our reproduction, and a general warning about reusing 2023
+   benchmarks.
 3. **What does the compressed prompt preserve?**  `analyze.py` reports the share of digits, operators and
    words kept.  Perplexity-based dropping keeps rare tokens (numbers), but breaks them apart
    ("36030lters" in the paper's Fig. 1).  Does the LLM rely on the reasoning *structure* or on the numbers?
-   **[fill after run]**
+   *Measured:* LLMLingua does not keep numbers preferentially.  Share of tokens kept in the demonstrations:
+
+   | ratio | digits | operators | words |
+   |---|---|---|---|
+   | 5x | 59 % | 80 % | 80 % |
+   | 14x | 45 % | 49 % | 62 % |
+   | 20x | 31 % | 37 % | 47 % |
+
+   Digits are cut more often than words, probably because many digit tokens (the trailing `000` of
+   `80,000`, for example) are easy for the small LM to predict.  Sentence
+   Selection keeps fewer demonstrations but leaves each kept sentence whole, and it scores best.  For
+   this target, intact reasoning steps are worth more than token-level coverage of many demonstrations.
 4. **Tokenizer mismatch** (the paper's own limitation).  We measured it directly: before calibration a
    nominal 5x was 4.7x and 20x was 18x in GPT-3.5 tokens.  Fragments re-tokenise into more tokens than
    fluent text, so budgets must be calibrated against the target tokenizer.
@@ -238,9 +297,30 @@ Each point below is a question we test with the data, not a conclusion decided i
    the target call it saves.  The savings come only from a much smaller compressor: compare
    GPT-2 / Qwen-0.5B (Table 5 analogue) and the latency study.  **[fill after run]**
 6. **Shorter outputs?**  The paper reports that compressed prompts lead to shorter generations
-   (Fig. 2).  For a chat model that ignores the demonstrations' style this may not hold.  **[fill after run]**
+   (Fig. 2).  For a chat model that ignores the demonstrations' style this may not hold.
+   *Measured:* it does not hold.  Mean generation length is 265 tokens for full-shot and 264–270 for
+   LLMLingua at every ratio (zero-shot: 276).  The model writes its own chain-of-thought length whatever
+   the prompt.  Only Sentence Selection gives slightly shorter answers (239–250 tokens).
 7. **Paper vs official code.**  The `keep_question` variant shows whether compressing the question
-   (`tau_que = 0.9`, paper) or not (official code) matters.  **[fill after run]**
+   (`tau_que = 0.9`, paper) or not (official code) matters.
+   *Measured:* it matters a great deal, but only at 20x.
+   * **Why only at 20x.**  At 5x and 14x, the demonstrations chosen by the budget controller use less than
+     their budget.  Eq. 3 hands the spare budget to the instruction and question, which lifts their keep
+     rate to 1.0 (`rate_que = 1.0` in the saved plans), so the question is never compressed.  At 20x the
+     single selected demonstration (#6) already uses more than its budget.  Then Δτ = 0, and the question
+     is compressed at the base rate of 0.9.  The same happens at 25x and 30x.
+   * **What 10 % costs.**  Dropping 10 % of the question tokens costs 10.3 points (68.5 vs 78.9, at the
+     same demonstration size).
+   * **Why it costs so much.**  The dropped tokens are often parts of numbers.  An example:
+     `He buys a house for $80,000 and then puts in $50,000 in repairs` became
+     `He bu a house for $80,00 and then puts in $50,0 in rep`.  A number changed in 182 of the 1,319
+     questions (13.8 %).  On those questions EM is 40.1 with the compressed question, against 68.7 with
+     the question kept.  On the other 1,137 it is 73.1 against 80.5: word fragments such as "bu" and
+     "fli" hurt as well.
+   * **Conclusion.**  The official code does not compress the question, which avoids this failure.  Our
+     data supports that choice over the paper's Algorithm 1.  The extra small-LM pass over every
+     question also costs time: 325 s for the 1,319 questions at 20x, against 8 s when the question is
+     kept.
 
 ## 8. Extension: compressing redundant, unstructured text (server logs)
 
