@@ -76,13 +76,20 @@ def main() -> None:
     ap.add_argument("--force", action="store_true", help="retrain even if --out already holds a model")
     args = ap.parse_args()
 
-    # Like compress.py and infer.py, rerunning the notebook after a disconnect
-    # should not redo finished work (training takes ~45 min on a T4).
-    if (Path(args.out) / "config.json").exists() and not args.force:
-        print(f"{args.out} already holds a trained model, skipping (use --force to retrain)")
-        return
-
     from transformers import AutoModelForCausalLM, AutoTokenizer, get_cosine_schedule_with_warmup
+
+    # Like compress.py and infer.py, rerunning the notebook after a disconnect
+    # should not redo finished work (training takes ~45 min on a T4).  A model
+    # counts as finished only if it loads: when Google Drive drops mid-save, the
+    # folder can hold a config.json next to truncated weights.
+    if (Path(args.out) / "config.json").exists() and not args.force:
+        try:
+            AutoModelForCausalLM.from_pretrained(args.out)
+            AutoTokenizer.from_pretrained(args.out)
+            print(f"{args.out} already holds a trained model, skipping (use --force to retrain)")
+            return
+        except Exception as e:  # incomplete or corrupt save: train again
+            print(f"{args.out} exists but does not load ({type(e).__name__}: {e}); retraining")
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
