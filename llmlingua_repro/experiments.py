@@ -88,6 +88,12 @@ def all_settings() -> List[Setting]:
     ]
     # Critical-analysis variant: never compress the question (official-code behaviour)
     S += [_ours(r, group="ablation", suffix="_keep_question", tau_que=1.0) for r in (5, 20)]
+    # The two uniform-rate ablations again, with the question kept whole.  Tests
+    # whether the paper's Table 3 rows can only come from an uncompressed question.
+    S += [
+        _ours(5, group="ablation", suffix="_no_budget_ctrl_keep_question", use_budget_controller=False, keep_question=True),
+        _ours(5, group="ablation", suffix="_no_dynamic_ratio_keep_question", dynamic_ratio=False, keep_question=True),
+    ]
     # Table 5 + alignment study with other small LMs
     for lm in ("gpt2", "gpt2-alpaca", "qwen2.5-0.5b-instruct", "qwen2.5-0.5b"):
         S += [_ours(r, lm, group="small_lm") for r in main_ratios]

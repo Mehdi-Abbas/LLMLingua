@@ -61,7 +61,7 @@ docs/REPORT.md                    project report: method, implementation details
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests -q                       # 23 tests, ~3 min on a laptop CPU
+python -m pytest tests -q                       # 26 tests, ~4 min on a laptop CPU
 ```
 
 ```python

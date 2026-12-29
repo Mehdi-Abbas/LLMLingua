@@ -177,7 +177,7 @@ setting `llmlingua_keep_question_{5,20}x` (`tau_que = 1`) to measure what this c
 
 ## 5. Sanity checks before the main runs (local CPU, GPT-2 as small LM)
 
-* 23 unit tests pass (`python -m pytest tests`): KV-cache correctness, Eq. 2, the selection rule, rate
+* 26 unit tests pass (`python -m pytest tests`): KV-cache correctness, Eq. 2, the selection rule, rate
   accuracy, all ablations, baselines' budgets, answer extraction.
 * After calibration, achieved ratios on GSM8K: 5.0x (target 5), 19.6x (20), 13.9x (14).
   Selective-Context reached 20.3x and sentence selection 13.9x.
@@ -266,6 +266,8 @@ All rows: n = 1,319.  "p vs ours" is McNemar against LLMLingua 5x on the same qu
 | w/o distribution alignment (Llama-2-7B base) | 78.62 | 77.33 [75.1, 79.5] | 5.0x | −0.15 | 0.90 | 1.0 |
 | remove stop words | 76.27 (1.3x) | 79.83 [77.6, 81.9] | 1.3x | – | – | not compressed |
 | question kept (official-code behaviour) | – | 77.79 [75.5, 80.0] | 4.9x | +0.31 | – | 1.0 |
+| w/o budget controller, question kept | 73.62 | **[fill after run]** | | | | 1.0 |
+| w/o dynamic compression ratio, question kept | 77.26 | **[fill after run]** | | | | 1.0 |
 
 **What the ablations say.**
 
@@ -285,6 +287,8 @@ All rows: n = 1,319.  "p vs ours" is McNemar against LLMLingua 5x on the same qu
   * The paper's 73.62 and 77.26 are not possible under this reading with any LLM.  So the paper's
     ablations probably kept the question uncompressed, as its official code does.  We discuss this in
     Section 7, point 8.
+  * To test this, the last two rows rerun both ablations with `keep_question=True`: one rate for the
+    instruction and demonstrations, and the question left whole.
 
 Taken together, none of LLMLingua's components measurably helps this target at 5x.  The only component
 that matters is how much of the question survives.

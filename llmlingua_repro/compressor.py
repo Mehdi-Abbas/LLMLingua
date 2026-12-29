@@ -65,6 +65,10 @@ class LLMLinguaConfig:
     dynamic_ratio: bool = True
     ranking: str = "ppl"         # "ppl" (paper), "random" (ablation), "question" (our extension)
     seed: int = 0
+    # Never compress the question, whatever the other switches say (the official
+    # code's behaviour).  With the uniform-rate ablations this keeps the question
+    # whole and spreads the budget over instruction + demonstrations only.
+    keep_question: bool = False
     # --- formatting ---
     demo_sep: str = "\n\n"       # between demonstrations
     component_sep: str = "\n\n"  # between instruction / demonstrations / question
@@ -144,9 +148,15 @@ class LLMLingua:
         sep_len = lm.count_tokens(cfg.demo_sep)
         all_idx = list(range(len(demonstrations)))
 
+        clip = lambda x: float(min(1.0, max(0.0, x)))
+
         if not cfg.use_budget_controller or not demonstrations:
-            # Ablation ii: plain ITPC with one compression rate for everything.
+            # Ablation ii: plain ITPC with one compression rate for everything
+            # (for the instruction and demonstrations only, if keep_question).
             l_dems = lm.count_tokens(cfg.demo_sep.join(demonstrations))
+            if cfg.keep_question:
+                r = clip((target - l_que) / max(1, l_ins + l_dems))
+                return all_idx, r, r, 1.0, None
             r = target / max(1, l_ins + l_dems + l_que)
             return all_idx, r, r, r, None
 
@@ -165,12 +175,15 @@ class LLMLingua:
             # left-over budget; the demonstrations absorb what remains of the
             # overall target so that the global budget tau*L is respected.
             r_ins = min(1.0, cfg.tau_ins + decision.delta_tau)
-            r_que = min(1.0, cfg.tau_que + decision.delta_tau)
+            r_que = 1.0 if cfg.keep_question else min(1.0, cfg.tau_que + decision.delta_tau)
             r_d = (target - r_ins * l_ins - r_que * l_que) / max(1, l_d)
+        elif cfg.keep_question:
+            # Ablation iii with the question kept: one rate for the rest.
+            r_que = 1.0
+            r_ins = r_d = (target - l_que) / max(1, l_ins + l_d)
         else:
             # Ablation iii: same rate for every component after demo selection.
             r_ins = r_que = r_d = target / max(1, l_ins + l_d + l_que)
-        clip = lambda x: float(min(1.0, max(0.0, x)))
         return sel, clip(r_ins), clip(r_d), clip(r_que), decision
 
     # ------------------------------------------------------------------ #

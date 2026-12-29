@@ -122,6 +122,16 @@ def test_no_dynamic_ratio_compresses_question(lm, demos):
     assert len(res.question) < len(QUESTION)
 
 
+@pytest.mark.parametrize("cfg", [dict(use_budget_controller=False), dict(dynamic_ratio=False), dict()])
+def test_keep_question_keeps_question_and_budget(lm, demos, cfg):
+    """keep_question leaves the question untouched in every mode, and the
+    instruction + demonstrations absorb the budget, so the total stays on target."""
+    plain = LLMLingua(lm, LLMLinguaConfig(**cfg)).compress(INSTRUCTION, demos, QUESTION, rate=0.2)
+    kept = LLMLingua(lm, LLMLinguaConfig(keep_question=True, **cfg)).compress(INSTRUCTION, demos, QUESTION, rate=0.2)
+    assert kept.question == QUESTION
+    assert abs(kept.compressed_tokens - plain.compressed_tokens) <= 0.05 * plain.compressed_tokens + 3
+
+
 # --------------------------------------------------------------------- #
 # Baselines
 # --------------------------------------------------------------------- #
