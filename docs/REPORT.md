@@ -17,6 +17,55 @@
 
 ---
 
+## Summary of findings
+
+**What we tested.**  LLMLingua shortens a long prompt before it is sent to a large model, to save time
+and money.  A small model decides which words are predictable, and those are deleted.  The paper claims
+that a GSM8K math prompt (8 worked examples, then the question) can be shrunk 20 times with almost no
+loss in accuracy.  We re-implemented the method and tested it on all 1,319 GSM8K test questions, with
+Qwen2.5-7B-Instruct as the answering model (GPT-3.5-Turbo-0301 is retired) and Llama-2-7B-chat as the
+small model.
+
+1. **Our model barely needs the examples.**  With all 8 examples it scores 82.3 %; with none it still
+   scores 77.0 % (the paper's GPT-3.5: 78.9 % and 48.8 %).  So any compression method can only land
+   between about 77 and 84, which is the main limitation of this reproduction (Section 6.1; Section 7,
+   point 2).
+2. **LLMLingua did not reach "no loss".**  At 5x and 14x it is 4.8 and 3.6 points below the full
+   prompt (p < 0.001), no better than giving no examples at all (Section 6.1).
+3. **At 20x it collapses (68.5 %) because it cuts the question.**  At 20x the method also deletes 10 %
+   of the question, often parts of numbers ("$80,000" becomes "$80,00").  With the question kept, 20x
+   scores 78.9 %, close to the paper's 77.3 %.  The official code never compresses the question, and
+   our data supports that choice (Section 7, point 7).
+4. **Keeping whole sentences beats cutting words.**  Sentence Selection never falls measurably below
+   the full prompt from 5x to 30x (82–86 %).  LLMLingua does no better than randomly chosen whole sentences
+   (Sections 6.1, 6.3; Section 7, point 9).
+5. **No single part of LLMLingua clearly helps our model.**  Switching off the token-level step makes it
+   slightly better.  The paper's two "collapsing" ablations only collapse because they also cut the
+   question; with the question kept they score 75.9 % and 77.4 %, close to the paper's 73.6 % and 77.3 %
+   (Section 6.2; Section 7, point 8).
+6. **A tiny compressor is enough.**  GPT-2 (124M parameters, 56 times smaller than Llama-2-7B) is both
+   more accurate (80.4 % against 77.5 % at 5x) and 10 times faster.  Instruction-tuning the small model
+   (distribution alignment) makes no measurable difference (Section 6.4).
+7. **The best prompt was one example in the model's own words.**  Asked to shorten the examples, Qwen
+   instead solved one of them in its own style.  That single example scored 84.6 %, the best result of
+   the study (Section 6.1).
+8. **Shorter prompts barely make the answer faster.**  Even at 20x the answering model is only 14 %
+   faster, because writing the ~275-token answer takes most of the time.  With a 7B compressor the whole
+   pipeline is slower than not compressing (10.4–16.9 s against 8.1 s).  The cost does fall, from $7.14
+   to $2.16 for the test set at 5x (Section 6.4; Section 7, point 5).
+9. **On server logs, compression breaks the task.**  The full log gives 90 % correct answers; the best
+   compressed version 15 %.  Selective-Context keeps the random IDs but deletes the words that say which
+   one is meant ("checksum", "exception").  LLMLingua keeps those words but chops the IDs into pieces.
+   Our question-aware ranking doubles accuracy (15 % against 7.5 %), but with 40 logs that is not
+   significant (Section 8).
+
+**Conclusion.**  On a 2026 model, the paper's central claim does not hold.  The model hardly needs the
+examples, cutting words inside sentences hurts, and cutting the question is disastrous.  Keeping whole
+sentences is simpler and works better, and a small model is enough to choose them.  On text where one
+exact value matters, such as logs, word-level compression fails.
+
+---
+
 ## 1. Problem and motivation
 
 In-context learning and chain-of-thought (CoT) prompting make prompts long: the GSM8K CoT prompt used
