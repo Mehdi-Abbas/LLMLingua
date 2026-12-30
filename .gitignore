@@ -11,3 +11,12 @@ results/generations/
 results/logs/prompts*/
 results/logs/generations*/
 results/alignment/
+
+# course material, kept local only
+instructions.txt
+*.pdf
+bash.exe.stackdump
+# duplicate copies of results/analysis from the Colab download
+/results/*.png
+/results/summary.csv
+/results/tables.md
