@@ -7,6 +7,10 @@ Target paper: Huiqiang Jiang, Qianhui Wu, Chin-Yew Lin, Yuqing Yang, Lili Qiu.
 *LLMLingua: Compressing Prompts for Accelerated Inference of Large Language Models.* EMNLP 2023.
 [arXiv:2310.05736](https://arxiv.org/abs/2310.05736) · official code: <https://github.com/microsoft/LLMLingua>
 
+**Our code:** <https://github.com/Mehdi-Abbas/LLMLingua> ·
+[Open the notebook in Colab](https://colab.research.google.com/github/Mehdi-Abbas/LLMLingua/blob/main/notebooks/LLMLingua_Colab.ipynb) ·
+report: [`docs/REPORT.md`](docs/REPORT.md)
+
 This repository is a **from-scratch, fully commented re-implementation** of LLMLingua plus every
 baseline and ablation needed to reproduce the paper's GSM8K results (Tables 2, 3, 5, 6, 7 and Figures 2, 3).
 It also adds an **extension** to redundant, unstructured text (server logs).  Everything runs on a **free
