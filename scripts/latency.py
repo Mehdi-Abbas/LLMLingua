@@ -37,7 +37,14 @@ def main() -> None:
     ap.add_argument("--backend", default="vllm")
     ap.add_argument("--model", default="Qwen/Qwen2.5-7B-Instruct-AWQ")
     ap.add_argument("--out", default="results/latency.json")
+    ap.add_argument("--force", action="store_true", help="measure again even if --out exists")
     args = ap.parse_args()
+
+    # Like the other stages, do not redo finished work on a notebook "Run all".
+    # The file is written only after every setting is measured, so if it exists it is complete.
+    if Path(args.out).exists() and not args.force:
+        print(f"{args.out} already exists, skipping (use --force to measure again)")
+        return
 
     target = make_target(args.backend, args.model)
     target.generate(["Warm-up: what is 2+2?"], max_tokens=8)  # exclude CUDA graph capture etc.
