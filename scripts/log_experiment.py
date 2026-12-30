@@ -28,9 +28,14 @@ Compared methods (ratios measured on the log, question kept intact):
 """
 
 import argparse
+import os
 import sys
 import time
 from pathlib import Path
+
+# Long logs (~5.5k Llama tokens) leave little room next to a 7B fp16 model on a
+# 16 GB T4; letting the CUDA allocator grow segments avoids fragmentation OOMs.
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -73,36 +78,58 @@ def compress_one(method, lm, sample, ratio):
 
 
 def build(args):
+    """Build one prompt file per (method, ratio).
+
+    Resumable at the level of single logs: every compressed log is appended to
+    ``<setting>.jsonl`` as soon as it is done, so a disconnect loses at most one
+    log, and rerunning continues where it stopped.  The ``.meta.json`` is written
+    once all ``--n`` logs exist.  Logs are generated from fixed seeds, so the
+    first 40 logs of ``--n 40`` are exactly the first 40 of ``--n 100``: a setting
+    built earlier with more logs is reused as it is.
+    """
     out = Path(args.out)
     data = make_dataset(args.n)
     # uncompressed reference
-    if not (out / "full.meta.json").exists():
+    have = {r["idx"] for r in read_jsonl(out / "full.jsonl")}
+    missing = [s for s in data if s["idx"] not in have]
+    if missing or not (out / "full.meta.json").exists():
         rows = []
-        for s in data:
+        for s in missing:
             ctx = SEP.join([INSTRUCTION, "\n".join(s["blocks"])])
             rows.append(_row(s, ctx, QUESTION_TEMPLATE.format(question=s["question"])))
         append_jsonl(out / "full.jsonl", rows)
-        write_json(out / "full.meta.json", {"ctx_tokens": sum(r["ctx_tokens"] for r in rows) / len(rows)})
+        rows = read_jsonl(out / "full.jsonl")
+        write_json(out / "full.meta.json", {"n": len(rows), "ctx_tokens": sum(r["ctx_tokens"] for r in rows) / len(rows)})
 
-    lm = SmallLM(args.small_lm_path or SMALL_LMS.get(args.small_lm, args.small_lm), device=args.device)
+    lm = None  # loaded only if something is left to build
     for ratio in args.ratios:
         for m in args.methods:
             name = f"{m}_{ratio:g}x"
-            if (out / f"{name}.meta.json").exists():
+            jl, meta = out / f"{name}.jsonl", out / f"{name}.meta.json"
+            done = {r["idx"] for r in read_jsonl(jl)}
+            todo = [s for s in data if s["idx"] not in done]
+            if not todo and meta.exists():
                 continue
-            t0, rows = time.perf_counter(), []
-            for s in data:
+            if todo and lm is None:
+                lm = SmallLM(args.small_lm_path or SMALL_LMS.get(args.small_lm, args.small_lm), device=args.device)
+                lm.max_context = min(lm.max_context, args.max_context)  # a cap, never above the model's own window
+            t0 = time.perf_counter()
+            for i, s in enumerate(todo, 1):
                 ctx, q = compress_one(m, lm, s, ratio)
-                rows.append(_row(s, ctx, q))
+                append_jsonl(jl, [_row(s, ctx, q)])  # saved right away
+                if i % 10 == 0 or i == len(todo):
+                    el = time.perf_counter() - t0
+                    print(f"  [{name}] {len(done) + i}/{len(data)} logs ({el / i:.0f}s per log)", flush=True)
             dt = time.perf_counter() - t0
-            if (out / f"{name}.jsonl").exists():
-                (out / f"{name}.jsonl").unlink()
-            append_jsonl(out / f"{name}.jsonl", rows)
+            ids = {s["idx"] for s in data}
+            rows = [r for r in read_jsonl(jl) if r["idx"] in ids]
             ret = 100 * sum(r["retained"] for r in rows) / len(rows)
             ret_core = 100 * sum(r["retained_core"] for r in rows) / len(rows)
-            write_json(out / f"{name}.meta.json", {"method": m, "ratio": ratio, "small_lm": args.small_lm,
-                                                   "seconds": dt, "retention": ret, "retention_core": ret_core,
-                                                   "ctx_tokens": sum(r["ctx_tokens"] for r in rows) / len(rows)})
+            write_json(meta, {"method": m, "ratio": ratio, "small_lm": args.small_lm, "n": len(rows),
+                              "seconds": dt, "seconds_per_log": dt / max(1, len(todo)),
+                              "max_context": lm.max_context if lm else args.max_context,
+                              "retention": ret, "retention_core": ret_core,
+                              "ctx_tokens": sum(r["ctx_tokens"] for r in rows) / len(rows)})
             print(f"[{name}] retention strict {ret:.1f}% / core {ret_core:.1f}%  ({dt:.0f}s)", flush=True)
 
 
@@ -115,14 +142,25 @@ def _row(s, ctx, q):
 
 
 def report(args):
+    """Table of ratio / retention / target accuracy, over the first ``--n`` logs only
+    (settings may hold more logs than others if they were built with a larger ``--n``)."""
     pdir, gdir = Path(args.out), Path(args.gens)
-    full = read_json(pdir / "full.meta.json")["ctx_tokens"]
-    lines = ["| setting | ratio | ctx tokens | answer kept verbatim (%) | answer core kept (%) | target QA acc (%) |",
+    ids = {s["idx"] for s in make_dataset(args.n)}
+
+    def load(path):
+        return [r for r in read_jsonl(path) if r["idx"] in ids]
+
+    full_rows = load(pdir / "full.jsonl")
+    full = sum(r["ctx_tokens"] for r in full_rows) / len(full_rows)
+    lines = [f"First {args.n} logs.", "",
+             "| setting | ratio | ctx tokens | answer kept verbatim (%) | answer core kept (%) | target QA acc (%) |",
              "|---|---|---|---|---|---|"]
     for meta_f in sorted(pdir.glob("*.meta.json")):
         name = meta_f.name[: -len(".meta.json")]
-        rows = read_jsonl(pdir / f"{name}.jsonl")
-        gens = read_jsonl(gdir / f"{name}.jsonl")
+        rows = load(pdir / f"{name}.jsonl")
+        gens = load(gdir / f"{name}.jsonl")
+        if not rows:
+            continue
         ctx = sum(r["ctx_tokens"] for r in rows) / len(rows)
         ret = 100 * sum(r["retained"] for r in rows) / len(rows)
         core = 100 * sum(r.get("retained_core", r["retained"]) for r in rows) / len(rows)
@@ -142,6 +180,8 @@ def main():
     ap.add_argument("--ratios", type=float, nargs="*", default=[5, 10])
     ap.add_argument("--methods", nargs="*", default=METHODS)
     ap.add_argument("--device", default=None)
+    ap.add_argument("--max-context", type=int, default=4096,
+                    help="cap on the small-LM window for scoring long logs (lower it if a T4 runs out of memory)")
     ap.add_argument("--out", default="results/logs/prompts")
     ap.add_argument("--gens", default="results/logs/generations")
     args = ap.parse_args()
