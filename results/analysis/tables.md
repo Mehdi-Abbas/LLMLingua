@@ -21,6 +21,10 @@ Target LLM outputs from `results/generations/qwen2.5-7b-instruct`.
 | selective_context_20x | 1319 | 76.12 | 73.92 | 78.47 | 120 | 19.8 | -6.14 | 0.0 | 44.2 | 157 | 15 |
 | sentence_selection_20x | 1319 | 84.15 | 82.11 | 85.97 | 121 | 19.6 | 1.9 | 0.0535 | 66.67 | 195 | 12 |
 | random_selection_20x | 1319 | 79.08 | 76.8 | 81.12 | 129 | 18.4 | -3.18 | 0.0018 |  |  |  |
+| llm_generation_i4_5x | 1319 | 84.61 | 82.56 | 86.58 | 421 | 5.6 | 2.35 | 0.0207 | 71.87 | 496 | 5 |
+| llm_generation_i7_5x | 1319 | 80.97 | 78.85 | 83.02 | 266 | 8.9 | -1.29 | 0.1868 | 71.87 | 496 | 5 |
+| llm_generation_i4_20x | 1319 | 84.61 | 82.64 | 86.5 | 429 | 5.5 | 2.35 | 0.0192 | 56.33 | 188 | 20 |
+| llm_generation_i7_20x | 1319 | 81.05 | 78.92 | 83.09 | 266 | 8.9 | -1.21 | 0.2047 | 56.33 | 188 | 20 |
 
 ### Ablations at 5x (cf. paper Table 3)
 
@@ -35,6 +39,8 @@ Target LLM outputs from `results/generations/qwen2.5-7b-instruct`.
 | remove_stopwords | 1319 | 79.83 | 77.63 | 81.88 | 1796 | 1.3 | -2.43 | 0.0122 | 76.27 | 1882 | 1.3 |
 | llmlingua_keep_question_5x | 1319 | 77.79 | 75.51 | 79.98 | 480 | 4.9 | -4.47 | 0.0 |  |  |  |
 | llmlingua_keep_question_20x | 1319 | 78.85 | 76.65 | 80.89 | 118 | 20.1 | -3.41 | 0.0005 |  |  |  |
+| llmlingua_no_budget_ctrl_keep_question_5x | 1319 | 75.89 | 73.54 | 78.17 | 475 | 5.0 | -6.37 | 0.0 |  |  |  |
+| llmlingua_no_dynamic_ratio_keep_question_5x | 1319 | 77.41 | 75.21 | 79.53 | 486 | 4.9 | -4.85 | 0.0 |  |  |  |
 
 ### Different small LMs (cf. paper Table 5)
 
@@ -43,6 +49,18 @@ Target LLM outputs from `results/generations/qwen2.5-7b-instruct`.
 | llmlingua_5x | 1319 | 77.48 | 75.28 | 79.68 | 480 | 4.9 | -4.78 | 0.0 | 79.08 | 446 | 5 |
 | llmlingua_14x | 1319 | 78.7 | 76.5 | 80.82 | 166 | 14.3 | -3.56 | 0.0003 | 77.41 | 171 | 14 |
 | llmlingua_20x | 1319 | 68.54 | 66.19 | 71.04 | 121 | 19.6 | -13.72 | 0.0 | 77.33 | 117 | 20 |
+| llmlingua_5x__gpt2 | 1319 | 80.44 | 78.17 | 82.49 | 475 | 5.0 | -1.82 | 0.0566 |  |  |  |
+| llmlingua_14x__gpt2 | 1319 | 79.53 | 77.48 | 81.58 | 173 | 13.7 | -2.73 | 0.0061 |  |  |  |
+| llmlingua_20x__gpt2 | 1319 | 72.4 | 69.9 | 74.68 | 119 | 19.9 | -9.86 | 0.0 |  |  |  |
+| llmlingua_5x__gpt2-alpaca | 1319 | 79.53 | 77.41 | 81.65 | 477 | 5.0 | -2.73 | 0.0046 | 77.02 | 447 | 5 |
+| llmlingua_14x__gpt2-alpaca | 1319 | 79.61 | 77.41 | 81.65 | 174 | 13.6 | -2.65 | 0.0072 | 76.42 | 173 | 14 |
+| llmlingua_20x__gpt2-alpaca | 1319 | 73.69 | 71.34 | 75.97 | 119 | 19.9 | -8.57 | 0.0 | 76.27 | 128 | 18 |
+| llmlingua_5x__qwen2.5-0.5b-instruct | 1319 | 71.95 | 69.6 | 74.22 | 479 | 5.0 | -10.31 | 0.0 |  |  |  |
+| llmlingua_14x__qwen2.5-0.5b-instruct | 1319 | 67.32 | 64.9 | 69.83 | 171 | 13.9 | -14.94 | 0.0 |  |  |  |
+| llmlingua_20x__qwen2.5-0.5b-instruct | 1319 | 67.17 | 64.75 | 69.75 | 120 | 19.8 | -15.09 | 0.0 |  |  |  |
+| llmlingua_5x__qwen2.5-0.5b | 1319 | 77.63 | 75.36 | 79.83 | 471 | 5.0 | -4.62 | 0.0 |  |  |  |
+| llmlingua_14x__qwen2.5-0.5b | 1319 | 67.78 | 65.35 | 70.2 | 171 | 13.9 | -14.48 | 0.0 |  |  |  |
+| llmlingua_20x__qwen2.5-0.5b | 1319 | 67.78 | 65.28 | 70.28 | 121 | 19.6 | -14.48 | 0.0 |  |  |  |
 
 ### Extra compression ratios (cf. paper Figure 3)
 
@@ -87,6 +105,20 @@ Target LLM outputs from `results/generations/qwen2.5-7b-instruct`.
 | remove_stopwords | 261.1 | 1863.7 | 1.4 | 0.0 |
 | llmlingua_keep_question_5x | 269.1 | 547.7 | 11.03 | 5.04 |
 | llmlingua_keep_question_20x | 263.6 | 185.7 | 8.84 | 4.12 |
+| llmlingua_no_budget_ctrl_keep_question_5x | 279.1 | 542.7 | 13.91 | 5.66 |
+| llmlingua_no_dynamic_ratio_keep_question_5x | 273.2 | 553.7 | 9.3 | 4.14 |
+| llmlingua_5x__gpt2 | 262.0 | 542.7 | 2.7 | 0.39 |
+| llmlingua_14x__gpt2 | 267.3 | 240.7 | 0.87 | 0.25 |
+| llmlingua_20x__gpt2 | 260.0 | 180.5 | 42.28 | 0.33 |
+| llmlingua_5x__gpt2-alpaca | 271.5 | 544.7 | 3.15 | 0.56 |
+| llmlingua_14x__gpt2-alpaca | 266.6 | 241.7 | 0.86 | 0.24 |
+| llmlingua_20x__gpt2-alpaca | 260.7 | 180.8 | 40.19 | 0.25 |
+| llmlingua_5x__qwen2.5-0.5b-instruct | 262.2 | 544.2 | 117.72 | 1.19 |
+| llmlingua_14x__qwen2.5-0.5b-instruct | 256.1 | 231.9 | 116.65 | 0.83 |
+| llmlingua_20x__qwen2.5-0.5b-instruct | 252.8 | 180.9 | 115.98 | 0.82 |
+| llmlingua_5x__qwen2.5-0.5b | 276.9 | 538.7 | 3.58 | 0.99 |
+| llmlingua_14x__qwen2.5-0.5b | 258.5 | 231.9 | 116.15 | 0.81 |
+| llmlingua_20x__qwen2.5-0.5b | 254.5 | 181.9 | 115.05 | 0.8 |
 | llmlingua_2x | 266.0 | 1253.0 | 21.22 | 9.57 |
 | llmlingua_3x | 261.9 | 858.0 | 15.42 | 6.86 |
 | llmlingua_10x | 269.8 | 309.0 | 9.09 | 4.22 |
@@ -98,6 +130,10 @@ Target LLM outputs from `results/generations/qwen2.5-7b-instruct`.
 | llmlingua_30x | 258.2 | 143.4 | 345.67 | 4.24 |
 | selective_context_30x | 266.4 | 144.0 | 3.31 | 0.0 |
 | sentence_selection_30x | 262.9 | 142.0 | 29.05 | 0.0 |
+| llm_generation_i4_5x | 289.7 | 487.7 | 8.22 | 0.0 |
+| llm_generation_i7_5x | 264.4 | 332.7 | 8.22 | 0.0 |
+| llm_generation_i4_20x | 289.1 | 495.7 | 8.22 | 0.0 |
+| llm_generation_i7_20x | 264.3 | 332.7 | 8.22 | 0.0 |
 
 ### Inference cost for the full GSM8K test set at GPT-3.5-Turbo-0301 pricing (Table 7 analogue)
 
@@ -115,4 +151,14 @@ Target LLM outputs from `results/generations/qwen2.5-7b-instruct`.
 | llmlingua_5x | 59% (n=155) | 80% (n=69) | 80% (n=341) | 79% (n=24) |
 | llmlingua_14x | 45% (n=75) | 49% (n=35) | 62% (n=156) | 36% (n=11) |
 | llmlingua_20x | 31% (n=75) | 37% (n=35) | 47% (n=156) | 18% (n=11) |
+
+### Latency per request, batch size 1 (cf. paper Table 6)
+
+| setting | compression (s) | target LLM (s) | end-to-end (s) | prompt tok | gen tok |
+|---|---|---|---|---|---|
+| full_shot | 0.00 | 8.13 | 8.13 | 2440 | 274 |
+| llmlingua_2x | 9.57 | 7.29 | 16.86 | 1252 | 272 |
+| llmlingua_5x | 3.98 | 6.97 | 10.94 | 546 | 273 |
+| llmlingua_10x | 4.22 | 7.04 | 11.26 | 308 | 279 |
+| llmlingua_20x | 3.46 | 6.95 | 10.41 | 184 | 277 |
 

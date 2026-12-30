@@ -1,0 +1,37 @@
+{
+  "full_shot": {
+    "target_seconds": 8.131997429100029,
+    "compression_seconds": 0.0,
+    "end_to_end_seconds": 8.131997429100029,
+    "mean_prompt_tokens": 2439.86,
+    "mean_completion_tokens": 274.2
+  },
+  "llmlingua_2x": {
+    "target_seconds": 7.288162918600001,
+    "compression_seconds": 9.570870659999855,
+    "end_to_end_seconds": 16.859033578599856,
+    "mean_prompt_tokens": 1251.86,
+    "mean_completion_tokens": 271.72
+  },
+  "llmlingua_5x": {
+    "target_seconds": 6.967609064839999,
+    "compression_seconds": 3.977060904000041,
+    "end_to_end_seconds": 10.944669968840039,
+    "mean_prompt_tokens": 545.86,
+    "mean_completion_tokens": 272.52
+  },
+  "llmlingua_10x": {
+    "target_seconds": 7.040943851919983,
+    "compression_seconds": 4.222604615999899,
+    "end_to_end_seconds": 11.263548467919883,
+    "mean_prompt_tokens": 307.86,
+    "mean_completion_tokens": 278.64
+  },
+  "llmlingua_20x": {
+    "target_seconds": 6.948823292399993,
+    "compression_seconds": 3.458270416000005,
+    "end_to_end_seconds": 10.407093708399998,
+    "mean_prompt_tokens": 183.8,
+    "mean_completion_tokens": 277.42
+  }
+}
